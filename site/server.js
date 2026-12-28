@@ -89,84 +89,113 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Mensagem muito longa (máximo 1000 caracteres).' });
     }
 
-    // Monta requisição no formato JSON-RPC 2.0 (protocolo MCP)
-    const mcpRequest = {
+    // Tenta primeiro o formato simples (texto direto)
+    // Se o MCP da Liat esperar outro formato, ajustamos aqui
+    const mcpRequestSimple = { message };
+    const mcpRequestJsonRpc = {
       jsonrpc: '2.0',
       id: Date.now(),
       method: 'message',
-      params: {
-        content: message,
-      },
+      params: { content: message },
     };
 
+    let response = null;
+    let fetchError = null;
+
+    // Tenta formato simples primeiro
     try {
-      const response = await fetch(MCP_URL, {
+      response = await fetch(MCP_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json, text/event-stream',
         },
-        body: JSON.stringify(mcpRequest),
+        body: JSON.stringify(mcpRequestSimple),
         signal: AbortSignal.timeout(25000),
       });
+    } catch (e) {
+      fetchError = e;
+      console.error('Erro fetch formato simples:', e.message);
+    }
 
-      // Se o servidor caiu / hibernou / não respondeu com HTTP 200
-      if (!response.ok) {
-        console.error('MCP HTTP error:', response.status);
-        return res.json({ reply: RESPOSTA_PROCESSANDO });
-      }
-
-      const text = await response.text();
-
-      // Não conseguiu ler conteúdo
-      if (!text || text.trim() === '') {
-        return res.json({ reply: RESPOSTA_PROCESSANDO });
-      }
-
-      // Tenta interpretar como JSON
-      let data;
+    // Se deu 400, tenta formato JSON-RPC
+    if (response && response.status === 400 && !fetchError) {
+      console.log('Formato simples deu 400, tentando JSON-RPC...');
       try {
-        data = JSON.parse(text);
+        response = await fetch(MCP_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream',
+          },
+          body: JSON.stringify(mcpRequestJsonRpc),
+          signal: AbortSignal.timeout(25000),
+        });
       } catch (e) {
-        // Não é JSON — pode ser texto plano ou evento SSE
-        // Trata como resposta válida da Liat
-        return res.json({ reply: text.trim() || 'Resposta recebida da Liat.' });
+        fetchError = e;
+        console.error('Erro fetch JSON-RPC:', e.message);
       }
+    }
 
-      // Se é JSON-RPC com error explícito, servidor está processando/hibernando
-      if (data && data.error && !data.result) {
-        console.error('MCP JSON-RPC error:', data.error);
-        return res.json({ reply: RESPOSTA_PROCESSANDO });
-      }
-
-      // Extrai resposta de vários formatos possíveis
-      const reply =
-        data?.result?.content ||
-        data?.result?.reply ||
-        data?.result?.message ||
-        data?.result?.text ||
-        data?.reply ||
-        data?.message ||
-        data?.content ||
-        data?.text ||
-        'Resposta recebida da Liat.';
-
-      return res.json({ reply });
-    } catch (error) {
-      console.error('Erro ao chamar MCP:', error);
-
-      // Falha de rede, timeout, DNS — servidor pode estar hibernando
+    // Se houve erro de rede/timeout
+    if (fetchError) {
       if (
-        error.name === 'AbortError' ||
-        error.code === 'ECONNREFUSED' ||
-        error.code === 'ENOTFOUND' ||
-        error.code === 'ETIMEDOUT'
+        fetchError.name === 'AbortError' ||
+        fetchError.code === 'ECONNREFUSED' ||
+        fetchError.code === 'ENOTFOUND' ||
+        fetchError.code === 'ETIMEDOUT'
       ) {
         return res.json({ reply: RESPOSTA_PROCESSANDO });
       }
-
       return res.json({ reply: RESPOSTA_PROCESSANDO });
     }
+
+    // Se não houve resposta
+    if (!response) {
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
+
+    // Se o servidor caiu / hibernou / não respondeu com HTTP 200
+    if (!response.ok) {
+      console.error('MCP HTTP error:', response.status);
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
+
+    const text = await response.text();
+
+    // Não conseguiu ler conteúdo
+    if (!text || text.trim() === '') {
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
+
+    // Tenta interpretar como JSON
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      // Não é JSON — pode ser texto plano ou evento SSE
+      return res.json({ reply: text.trim() || 'Resposta recebida da Liat.' });
+    }
+
+    // Se é JSON-RPC com error explícito, servidor está processando/hibernando
+    if (data && data.error && !data.result) {
+      console.error('MCP JSON-RPC error:', data.error);
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
+
+    // Extrai resposta de vários formatos possíveis
+    const reply =
+      data?.result?.content ||
+      data?.result?.reply ||
+      data?.result?.message ||
+      data?.result?.text ||
+      data?.reply ||
+      data?.message ||
+      data?.content ||
+      data?.text ||
+      'Resposta recebida da Liat.';
+
+    return res.json({ reply });
   } catch (error) {
     console.error('Erro interno:', error);
     return res.json({ reply: RESPOSTA_PROCESSANDO });
