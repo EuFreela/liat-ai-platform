@@ -222,15 +222,21 @@ function Conectar() {
               Inicialmente não precisam de autentificação.
             </p>
             <div className="mt-6 flex items-center gap-[12px]">
-              <img
-                src="/liat-mcp7kb.png"
-                alt="Ícone MCP Liat"
-                className="w-[32px] h-[32px] rounded-full object-cover border border-[#d4d0ca]"
-              />
-              <span className="text-[#6d6870] text-xs leading-1.7">
-                <strong className="text-[#29272c]">Ícone MCP:</strong> pode ser
-                usado onde for necessário, opcionalmente para ícones do MCP.
-              </span>
+              <a
+                href="/liat-mcp7kb.png"
+                download="liat-mcp7kb.png"
+                className="flex items-center gap-[12px]"
+              >
+                <img
+                  src="/liat-mcp7kb.png"
+                  alt="Ícone MCP Liat"
+                  className="w-[32px] h-[32px] rounded-full object-cover border border-[#d4d0ca] cursor-pointer"
+                />
+                <span className="text-[#6d6870] text-xs leading-1.7">
+                  <strong className="text-[#29272c]">Ícone MCP:</strong> pode ser
+                  usado onde for necessário, opcionalmente para ícones do MCP.
+                </span>
+              </a>
             </div>
           </div>
           <div className="copy-row">
