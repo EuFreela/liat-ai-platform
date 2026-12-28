@@ -209,6 +209,14 @@ async function send(text){
   setTyping(true);
   try{
     const resp=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value})});
+    
+    if(resp.status === 429){
+      const data=await resp.json();
+      setTyping(false);
+      add(data.mensagem||'Você atingiu o limite de mensagens. Tente novamente em breve. 🤍','liat');
+      return;
+    }
+    
     if(!resp.ok) throw new Error('Erro ao conectar com a Liat');
     const data=await resp.json();
     setTyping(false);
