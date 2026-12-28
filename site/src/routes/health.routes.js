@@ -1,9 +1,9 @@
+import express from 'express';
 import { McpClient } from '../adapters/mcp/mcp-client.js';
 import { NvidiaClient } from '../adapters/nvidia/nvidia-client.js';
 import { env } from '../config/env.js';
 
 export function healthRoutes() {
-  const express = await import('express');
   const router = express.Router();
 
   router.get('/', async (req, res) => {

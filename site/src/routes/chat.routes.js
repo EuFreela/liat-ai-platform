@@ -1,7 +1,7 @@
+import express from 'express';
 import { conversationService } from '../services/conversation.service.js';
 
 export function chatRoutes() {
-  const express = await import('express');
   const router = express.Router();
 
   router.post('/', async (req, res) => {

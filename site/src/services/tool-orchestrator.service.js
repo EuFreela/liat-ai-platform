@@ -23,7 +23,7 @@ export class ToolOrchestrator {
       const choice = response.choices[0];
       const assistantMessage = choice.message;
 
-      // Adiciona a resposta do assistente ao histórico
+      // Adiciona a resposta do assistente ao histórico (mantém tool_calls)
       currentMessages.push(assistantMessage);
 
       // Se não há chamada de ferramenta, retornamos a resposta final
@@ -41,21 +41,32 @@ export class ToolOrchestrator {
       for (const toolCall of assistantMessage.tool_calls) {
         const { name, arguments: args } = toolCall.function;
 
-        console.log(`[Orquestrador] Executando tool: ${name}`, args);
+        // Garante que argumentos sejam um objeto, não string
+        let parsedArgs = args;
+        if (typeof args === 'string') {
+          try {
+            parsedArgs = JSON.parse(args);
+          } catch (e) {
+            console.error(`[Orquestrador] Falha ao fazer parse dos argumentos da tool "${name}":`, e.message);
+            parsedArgs = {};
+          }
+        }
 
-        const mcpResult = await McpClient.callTool(name, args);
+        console.log(`[Orquestrador] Executando tool: ${name}`, parsedArgs);
+
+        const mcpResult = await McpClient.callTool(name, parsedArgs);
 
         if (mcpResult.ok) {
           const content = this.extractTextFromMcpResult(mcpResult.result);
           toolResults.push({
-            toolCallId: toolCall.id,
+            tool_call_id: toolCall.id,
             role: 'tool',
             name,
-            content,
+            content: typeof content === 'string' ? content : JSON.stringify(content),
           });
         } else {
           toolResults.push({
-            toolCallId: toolCall.id,
+            tool_call_id: toolCall.id,
             role: 'tool',
             name,
             content: `Erro ao executar ${name}: ${mcpResult.error}`,
@@ -102,6 +113,6 @@ export class ToolOrchestrator {
   }
 }
 
-import { env } from '../../config/env.js';
+import { env } from '../config/env.js';
 
 export const toolOrchestrator = new ToolOrchestrator();

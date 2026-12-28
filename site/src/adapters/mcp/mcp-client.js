@@ -50,10 +50,24 @@ export class McpClient {
       await McpClient.connect();
     }
 
+    // Garante que argumentos sejam um objeto JavaScript, nunca string
+    let parsedArgs = arguments_;
+    if (typeof parsedArgs === 'string') {
+      try {
+        parsedArgs = JSON.parse(parsedArgs);
+      } catch (e) {
+        console.error(`[MCP] Falha ao fazer parse dos argumentos da tool "${name}":`, e.message);
+        parsedArgs = {};
+      }
+    }
+    if (typeof parsedArgs !== 'object' || parsedArgs === null || Array.isArray(parsedArgs)) {
+      parsedArgs = {};
+    }
+
     try {
       const result = await client.callTool({
         name,
-        arguments: arguments_,
+        arguments: parsedArgs,
       });
       return { ok: true, result };
     } catch (error) {
