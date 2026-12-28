@@ -1,13 +1,12 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import { conectarMCP, executarFerramenta, getTools, desconectarMCP } from './mcp-client.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || process.env.CHAT_SERVER_PORT || 3000;
-
-const MCP_URL = process.env.MCP_URL || 'https://liat-mcp.onrender.com/mcp';
 
 const MAX_MENSAGENS = parseInt(process.env.MAX_MENSAGENS_POR_MINUTO) || 10;
 const JANELA_MINUTOS = parseInt(process.env.JANELA_RATE_LIMIT_MINUTOS) || 1;
@@ -55,65 +54,22 @@ app.use((req, res, next) => {
 app.use(express.static('dist'));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', servico: 'Liat Chat', mcp: MCP_URL });
+  res.json({
+    status: 'ok',
+    servico: 'Liat Chat',
+    mcp: process.env.MCP_URL || 'https://liat-mcp.onrender.com/mcp',
+    tools: getTools().map((t) => t.name),
+    connected: true,
+  });
 });
 
 const RESPOSTA_PROCESSANDO = 'Estou processando, pergunte daqui 20 segundos. 🤍';
 
-// Tenta enviar para o MCP com vários formatos e retorna o que funcionou
-async function tentarMCP(message) {
-  const tentativas = [
-    {
-      nome: 'texto puro',
-      body: message,
-      headers: { 'Content-Type': 'text/plain', Accept: 'application/json, text/plain, */*' },
-    },
-    {
-      nome: 'JSON simples',
-      body: JSON.stringify({ message }),
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
-    },
-    {
-      nome: 'JSON content',
-      body: JSON.stringify({ content: message }),
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
-    },
-    {
-      nome: 'JSON-RPC 2.0',
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: Date.now(),
-        method: 'message',
-        params: { content: message },
-      }),
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
-    },
-  ];
-
-  for (const t of tentativas) {
-    try {
-      console.log(`Tentando formato: ${t.nome} | corpo: ${t.body}`);
-      const resp = await fetch(MCP_URL, {
-        method: 'POST',
-        headers: t.headers,
-        body: t.body,
-        signal: AbortSignal.timeout(15000),
-      });
-      const texto = await resp.text();
-      console.log(`Resultado ${t.nome}: status ${resp.status} | corpo: ${texto.slice(0, 200)}`);
-      if (resp.ok) {
-        return { ok: true, texto, formato: t.nome };
-      }
-      if (resp.status !== 400) {
-        // Se não for 400, pode ser erro real do servidor
-        return { ok: false, texto, formato: t.nome, status: resp.status };
-      }
-    } catch (e) {
-      console.error(`Erro no formato ${t.nome}:`, e.message);
-    }
-  }
-  return { ok: false, texto: '', formato: 'nenhum' };
-}
+// Nomes comuns de tools que podem aceitar uma mensagem de conversa
+const NOMES_TOENS = [
+  'chat', 'conversar', 'converse', 'message', 'send', 'talk', 'ask',
+  'perguntar', 'responder', 'conversa', 'dialogo', 'dialog',
+];
 
 app.post('/api/chat', async (req, res) => {
   try {
@@ -125,38 +81,53 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Mensagem muito longa (máximo 1000 caracteres).' });
     }
 
-    const resultado = await tentarMCP(message);
+    // Conecta ao MCP se ainda não conectado
+    await conectarMCP();
 
-    if (resultado.ok) {
-      const texto = resultado.texto.trim();
-      if (!texto) {
-        return res.json({ reply: 'Resposta recebida da Liat.' });
-      }
-      // Tenta extrair se for JSON
-      try {
-        const data = JSON.parse(texto);
-        if (data && data.error && !data.result) {
-          return res.json({ reply: RESPOSTA_PROCESSANDO });
+    const tools = getTools();
+    console.log('Tools disponíveis:', tools.map((t) => t.name));
+
+    // Se não há tools, retorna mensagem de processando
+    if (!tools || tools.length === 0) {
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
+
+    // Tenta chamar cada tool com a mensagem do usuário
+    let ultimaErro = null;
+    for (const tool of tools) {
+      const nome = tool.name;
+      console.log(`Tentando tool: ${nome}`);
+
+      // Tenta diferentes nomes de argumento
+      const argumentosPossiveis = [
+        { message },
+        { content: message },
+        { text: message },
+        { query: message },
+        { input: message },
+        { pergunta: message },
+      ];
+
+      for (const args of argumentosPossiveis) {
+        try {
+          const resultado = await executarFerramenta(nome, args);
+          console.log(`Resultado tool ${nome}:`, JSON.stringify(resultado).slice(0, 500));
+
+          if (resultado && resultado.content) {
+            // Extrai texto do conteúdo MCP
+            const texto = extrairTextoConteudo(resultado.content);
+            if (texto && texto.trim()) {
+              return res.json({ reply: texto.trim() });
+            }
+          }
+        } catch (e) {
+          ultimaErro = e;
+          console.error(`Erro na tool ${nome} com args ${JSON.stringify(args)}:`, e.message);
         }
-        const reply =
-          data?.result?.content ||
-          data?.result?.reply ||
-          data?.result?.message ||
-          data?.result?.text ||
-          data?.reply ||
-          data?.message ||
-          data?.content ||
-          data?.text ||
-          texto;
-        return res.json({ reply });
-      } catch (e) {
-        // Não é JSON, retorna texto puro
-        return res.json({ reply: texto });
       }
     }
 
-    // Se chegou aqui, nenhum formato funcionou
-    console.error('Todos os formatos falharam para o MCP');
+    // Se nenhuma tool retornou conteúdo útil
     return res.json({ reply: RESPOSTA_PROCESSANDO });
   } catch (error) {
     console.error('Erro interno:', error);
@@ -164,9 +135,32 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+function extrairTextoConteudo(content) {
+  if (!content) return '';
+  if (Array.isArray(content)) {
+    return content
+      .map((c) => (c.text || c.content || c.value || ''))
+      .join('\n');
+  }
+  if (typeof content === 'string') return content;
+  if (content.text) return content.text;
+  if (content.content) return content.content;
+  return String(content);
+}
+
+// Desconecta ao encerrar o processo
+process.on('SIGTERM', () => {
+  desconectarMCP();
+  process.exit(0);
+});
+process.on('SIGINT', () => {
+  desconectarMCP();
+  process.exit(0);
+});
+
 app.listen(PORT, () => {
   console.log(`Servidor Liat rodando em http://localhost:${PORT}`);
-  console.log(`MCP: ${MCP_URL}`);
+  console.log(`MCP: ${process.env.MCP_URL || 'https://liat-mcp.onrender.com/mcp'}`);
   console.log(`Rate limit: ${MAX_MENSAGENS} mensagem(ns) por ${JANELA_MINUTOS} minuto(s) por IP`);
-  console.log('--- Aguardando requisições no /api/chat ---');
+  console.log('--- Cliente MCP Streamable HTTP ativo ---');
 });
