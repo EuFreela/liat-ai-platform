@@ -41,6 +41,18 @@ main{flex:1;display:flex;justify-content:flex-end;align-items:center;padding:34p
 .send{width:37px;height:37px;border:0;border-radius:50%;background:transparent;color:#fff4eb;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
 .send:hover{background:#ffffff20}.send:active{transform:scale(.94)}
 .send svg{width:20px;height:20px}
+.attach{cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:#c9b9aa;font:10px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;transition:color .2s}
+.attach:hover{color:#fff4eb}
+.attach svg{width:16px;height:16px}
+.attach-label{font-size:10px;opacity:.7}
+.file-remove{display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(181,109,83,.15);border:1px solid rgba(181,109,83,.35);border-radius:20px;margin-top:8px;color:#e8a58c;font:10px 'DM Mono',monospace;text-transform:uppercase}
+.file-remove span:first-child{cursor:pointer;font-weight:bold;color:#fff4eb}
+.file-remove span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+@media(max-width:850px){
+.composer{padding:8px 12px}
+.attach{font-size:9px}
+.file-remove{font-size:9px;padding:5px 10px}
+}
 footer{height:47px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,.2);flex-shrink:0}
 .footer a{color:#e8a58c;text-decoration:none}
 @media(max-width:760px){
@@ -180,10 +192,18 @@ footer{height:47px;display:flex;align-items:center;justify-content:space-between
 <div class="conversation" id="conversation" aria-live="polite"></div>
 <form class="composer" id="form">
 <input id="message" autocomplete="off" placeholder="Digite sua mensagem..." aria-label="Digite sua mensagem">
+<label class="attach" aria-label="Anexar arquivo Markdown (.md)">
+<input type="file" id="fileInput" accept=".md" style="display:none">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+<span class="attach-label" id="attachLabel">Nenhum arquivo</span>
+</label>
 <button class="send" type="submit" aria-label="Enviar">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
 </button>
 </form>
+<div class="file-remove" id="fileRemove" style="display:none">
+<span>✕</span> <span id="fileName">arquivo.md</span>
+</div>
 </div>
 </section>
 </main>
@@ -193,6 +213,50 @@ footer{height:47px;display:flex;align-items:center;justify-content:space-between
 const form=document.getElementById('form'),input=document.getElementById('message'),conversation=document.getElementById('conversation'),prompts=document.getElementById('prompts');
 
 let conversationId = localStorage.getItem('liat_conversation_id') || null;
+let attachedFile = null; // { name, content }
+
+const fileInput = document.getElementById('fileInput');
+const attachLabel = document.getElementById('attachLabel');
+const fileRemove = document.getElementById('fileRemove');
+const fileName = document.getElementById('fileName');
+
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.md')) {
+    add('Apenas arquivos .md são aceitos. 🤍', 'liat');
+    fileInput.value = '';
+    return;
+  }
+  try {
+    const text = await readFileAsText(file);
+    attachedFile = { name: file.name, content: text };
+    attachLabel.textContent = file.name;
+    fileName.textContent = file.name;
+    fileRemove.style.display = 'flex';
+  } catch (err) {
+    console.error(err);
+    add('Não consegui ler o arquivo. Tente novamente. 🤍', 'liat');
+  }
+});
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+document.getElementById('fileRemove').querySelector('span:first-child').addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  attachedFile = null;
+  fileInput.value = '';
+  attachLabel.textContent = 'Nenhum arquivo';
+  fileRemove.style.display = 'none';
+});
 
 function add(text,who){conversation.style.display='flex';const b=document.createElement('div');b.className='bubble '+(who==='you'?'you':'');b.textContent=text;conversation.appendChild(b);conversation.scrollTop=conversation.scrollHeight}
 
@@ -205,12 +269,28 @@ function setTyping(show){
 }
 
 async function send(text){
-  const value=(text||'').trim();if(!value)return;
-  add(value,'you');
+  const value=(text||'').trim();
+  if(!value && !attachedFile) return;
+
+  const fileContent = attachedFile ? attachedFile.content : null;
+  const fileNameAttached = attachedFile ? attachedFile.name : null;
+
+  const displayText = value || `(arquivo anexado: ${fileNameAttached})`;
+  add(displayText,'you');
   input.value='';
+  attachedFile = null;
+  fileInput.value = '';
+  attachLabel.textContent = 'Nenhum arquivo';
+  fileRemove.style.display = 'none';
+
   setTyping(true);
   try{
-    const resp=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value, conversationId})});
+    const body = {
+      message: value,
+      conversationId,
+      attachment: fileContent ? { name: fileNameAttached, content: fileContent } : null
+    };
+    const resp=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     
     if(resp.status === 429){
       const data=await resp.json();

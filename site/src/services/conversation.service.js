@@ -4,7 +4,7 @@ import { McpClient } from '../adapters/mcp/mcp-client.js';
 import { toolOrchestrator } from './tool-orchestrator.service.js';
 
 export class ConversationService {
-  async processMessage({ message, conversationId }) {
+  async processMessage({ message, conversationId, attachment }) {
     // Cria ou recupera a conversa
     let convId = conversationId;
 
@@ -19,10 +19,16 @@ export class ConversationService {
       conversation = conversationRepository.get(convId);
     }
 
+    // Monta o conteúdo da mensagem do usuário, incluindo o anexo .md se houver
+    let userContent = message || '';
+    if (attachment && attachment.content) {
+      userContent += `\n\n[Arquivo anexado: ${attachment.name}]\n${attachment.content}`;
+    }
+
     // Adiciona a mensagem do usuário ao histórico
     conversationRepository.append(convId, {
       role: 'user',
-      content: message,
+      content: userContent,
     });
 
     // Recupera o histórico atualizado

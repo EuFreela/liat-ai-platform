@@ -6,19 +6,28 @@ export function chatRoutes() {
 
   router.post('/', async (req, res) => {
     try {
-      const { message, conversationId } = req.body;
+      const { message, conversationId, attachment } = req.body;
 
-      if (!message || typeof message !== 'string') {
+      if (!message && !attachment) {
         return res.status(400).json({ error: 'Mensagem não fornecida' });
       }
 
-      if (message.length > 1000) {
+      if (message && typeof message !== 'string') {
+        return res.status(400).json({ error: 'Mensagem inválida' });
+      }
+
+      if (message && message.length > 1000) {
         return res.status(400).json({ error: 'Mensagem muito longa (máximo 1000 caracteres).' });
       }
 
+      if (attachment && attachment.content && attachment.content.length > 10000) {
+        return res.status(400).json({ error: 'Arquivo anexado muito grande (máximo 10000 caracteres).' });
+      }
+
       const result = await conversationService.processMessage({
-        message,
+        message: message || '',
         conversationId,
+        attachment,
       });
 
       return res.json({
