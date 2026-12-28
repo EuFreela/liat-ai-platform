@@ -98,9 +98,6 @@ async function startServer() {
   server = app.listen(PORT, () => {
     console.log(`Servidor Liat rodando em http://localhost:${PORT}`);
     console.log(`MCP: ${env.MCP_URL}`);
-    console.log(`NVIDIA Modelo: ${env.NVIDIA_MODEL}`);
-    console.log(`Rate limit: ${env.MAX_MENSAGENS_POR_MINUTO} msg/${env.JANELA_RATE_LIMIT_MINUTOS}min`);
-    console.log('--- Arquitetura: Express + NVIDIA NIM + MCP SDK ---');
   });
 
   // Desconexão graceful
