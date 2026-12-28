@@ -244,7 +244,7 @@ function Footer() {
   return (
     <footer className="shell footer">
       <span>
-        <strong>liat.</strong> Um experimento em conhecimento conectado.
+        <strong>liat-mcp.</strong> Um projeto mvp para uso de langchain, rag e nim.
       </span>
       <span>Feito para aprender, testar e evoluir.</span>
     </footer>
