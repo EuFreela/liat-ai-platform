@@ -19,7 +19,6 @@ export class ConversationService {
     // 3. Personalidade e estilo de comunicação
     this.liatSystemPrompt = this.buildSystemPrompt(liatContext);
 
-    console.log('[CONVERSATION] ConversationService inicializado com contexto da Liat.');
   }
 
   buildSystemPrompt(liatContext) {

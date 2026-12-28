@@ -50,8 +50,6 @@ export class LiatContextService {
         throw new Error('Identidade da Liat retornou conteúdo vazio.');
       }
 
-      console.log('[LIAT CONTEXT] Identidade carregada.');
-
       // Carregar personalidade
       const personalityResult = await McpClient.callTool('get_personality', {});
       if (!personalityResult.ok) {
@@ -62,8 +60,6 @@ export class LiatContextService {
       if (!personality || personality.trim().length === 0) {
         throw new Error('Personalidade da Liat retornou conteúdo vazio.');
       }
-
-      console.log(`[LIAT CONTEXT] Personalidade carregada: ${personality.length} caracteres.`);
 
       // Carregar instruções
       const instructionsResult = await McpClient.callTool('get_instructions', {});
@@ -76,8 +72,6 @@ export class LiatContextService {
         throw new Error('Instruções da Liat retornou conteúdo vazio.');
       }
 
-      console.log(`[LIAT CONTEXT] Instruções carregadas: ${instructions.length} caracteres.`);
-
       // Consolidar contexto
       this.context = {
         identity: identity.trim(),
@@ -86,8 +80,6 @@ export class LiatContextService {
         loadedAt: new Date().toISOString(),
       };
       this.loaded = true;
-
-      console.log('[LIAT CONTEXT] Contexto consolidado.');
 
       return this.context;
     } finally {

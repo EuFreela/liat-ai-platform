@@ -47,12 +47,9 @@ export class ToolOrchestrator {
           try {
             parsedArgs = JSON.parse(args);
           } catch (e) {
-            console.error(`[Orquestrador] Falha ao fazer parse dos argumentos da tool "${name}":`, e.message);
             parsedArgs = {};
           }
         }
-
-        console.log(`[Orquestrador] Executando tool: ${name}`, parsedArgs);
 
         const mcpResult = await McpClient.callTool(name, parsedArgs);
 

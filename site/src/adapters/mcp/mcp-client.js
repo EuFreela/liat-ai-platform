@@ -28,10 +28,7 @@ export class McpClient {
     try {
       const { tools } = await client.listTools();
       toolsCache = tools || [];
-      console.log(`[MCP] Conectado. ${toolsCache.length} ferramenta(s) disponível(es):`);
-      toolsCache.forEach((t) => console.log(`  - ${t.name}: ${t.description || '(sem descrição)'}`));
     } catch (error) {
-      console.error('[MCP] Erro ao listar ferramentas:', error.message);
       toolsCache = [];
     }
 
