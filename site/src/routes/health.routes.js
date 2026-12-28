@@ -2,6 +2,8 @@ import express from 'express';
 import { McpClient } from '../adapters/mcp/mcp-client.js';
 import { NvidiaClient } from '../adapters/nvidia/nvidia-client.js';
 import { env } from '../config/env.js';
+import { liatContextService } from '../services/liat-context.service.js';
+import { conversationService } from '../services/conversation.service.js';
 
 export function healthRoutes() {
   const router = express.Router();
@@ -29,6 +31,18 @@ export function healthRoutes() {
       nvidiaConfigured = false;
     }
 
+    let liatContextLoaded = false;
+    let liatContextLoadedAt = null;
+    try {
+      liatContextLoaded = liatContextService.isLoaded();
+      if (liatContextLoaded) {
+        const ctx = liatContextService.getContext();
+        liatContextLoadedAt = ctx.loadedAt;
+      }
+    } catch (error) {
+      liatContextLoaded = false;
+    }
+
     return res.json({
       status: 'ok',
       servico: 'Liat Chat',
@@ -45,6 +59,10 @@ export function healthRoutes() {
           configurado: nvidiaConfigured,
           modelo: env.NVIDIA_MODEL,
           baseUrl: env.NVIDIA_BASE_URL,
+        },
+        liat_context: {
+          carregado: liatContextLoaded,
+          carregado_em: liatContextLoadedAt,
         },
       },
     });
