@@ -216,12 +216,29 @@ function Conectar() {
               com o Model Context Protocol. A disponibilidade e o modo de conexão
               dependem dos recursos oferecidos pelo cliente utilizado.
             </p>
+            <p className="mt-4 text-[#6d6870] text-xs leading-1.7">
+              <strong className="text-[#29272c]">Autenticação:</strong> escolha
+              “sem autenticação” — as informações são públicas para este MVP.
+              Inicialmente não precisam de autentificação.
+            </p>
+            <div className="mt-6 flex items-center gap-[12px]">
+              <img
+                src="/liat-mcp7kb.png"
+                alt="Ícone MCP Liat"
+                className="w-[32px] h-[32px] rounded-full object-cover border border-[#d4d0ca]"
+              />
+              <span className="text-[#6d6870] text-xs leading-1.7">
+                <strong className="text-[#29272c]">Ícone MCP:</strong> pode ser
+                usado onde for necessário, opcionalmente para ícones do MCP.
+              </span>
+            </div>
           </div>
           <div className="copy-row">
             <code id="endpoint">https://liat-mcp.onrender.com/mcp</code>
             <button className="copy-btn" id="copyButton" type="button" onClick={handleCopy} aria-label={ariaLabel}>
               <span id="copyLabel">{label}</span> <span aria-hidden="true">↗</span>
             </button>
+
           </div>
           <div className="notice" role="note">
             <span className="notice-icon">i</span>
@@ -234,11 +251,12 @@ function Conectar() {
               críticos ou dados sensíveis.
             </span>
           </div>
-        </div>
+      </div>
       </div>
     </section>
   );
 }
+
 
 function Footer() {
   return (

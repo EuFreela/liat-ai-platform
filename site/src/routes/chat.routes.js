@@ -43,9 +43,6 @@ export function chatRoutes() {
     }
   });
 
-      return router;
-  }
-
   router.post('/limpar', async (req, res) => {
     try {
       const { conversationId } = req.body;
@@ -63,3 +60,4 @@ export function chatRoutes() {
   });
 
   return router;
+}
