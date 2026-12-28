@@ -43,5 +43,23 @@ export function chatRoutes() {
     }
   });
 
+      return router;
+  }
+
+  router.post('/limpar', async (req, res) => {
+    try {
+      const { conversationId } = req.body;
+      if (conversationId) {
+        conversationService.deleteConversation(conversationId);
+      }
+      return res.json({ ok: true });
+    } catch (error) {
+      console.error('[Chat Route /limpar]', error);
+      return res.status(500).json({
+        error: 'erro_interno',
+        mensagem: 'Erro ao limpar conversa.',
+      });
+    }
+  });
+
   return router;
-}
