@@ -73,6 +73,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', servico: 'Liat Chat', mcp: MCP_URL });
 });
 
+// Resposta padrão quando o MCP está processando/hibernando
+const RESPOSTA_PROCESSANDO = 'Estou processando, pergunte daqui 20 segundos. 🤍';
+
 // Rota do chat: proxy para o MCP da Liat no Render
 app.post('/api/chat', async (req, res) => {
   try {
@@ -86,55 +89,75 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Mensagem muito longa (máximo 1000 caracteres).' });
     }
 
-    // Chama o MCP da Liat (pode hibernar se não houver uso)
-    const response = await fetch(MCP_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    // Monta requisição no formato JSON-RPC 2.0 (protocolo MCP)
+    const mcpRequest = {
+      jsonrpc: '2.0',
+      id: Date.now(),
+      method: 'message',
+      params: {
+        content: message,
       },
-      body: JSON.stringify({
-        message,
-      }),
-      // Tempo maior para dar tempo do Render sair da hibernação
-      signal: AbortSignal.timeout(25000),
-    });
+    };
 
-    if (!response.ok) {
-      // 503, 502, 504 etc. — típico de servidor hibernando
-      return res.status(503).json({
-        error: 'servidor_hibernando',
-        mensagem: 'O servidor da Liat está hibernando por falta de uso. Espere uns 20 segundos e tente novamente.',
+    let mcpOk = false;
+    let mcpReply = '';
+
+    try {
+      const response = await fetch(MCP_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify(mcpRequest),
+        // Tempo maior para dar tempo do Render sair da hibernação ou processar
+        signal: AbortSignal.timeout(25000),
       });
+
+      if (response.ok) {
+        const text = await response.text();
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          // Não é JSON — retorna texto plano como resposta
+          return res.json({ reply: text || 'Resposta recebida da Liat.' });
+        }
+
+        // Se o MCP respondeu com JSON-RPC error, o servidor está VIVO (não hibernando)
+        if (data && data.error) {
+          console.error('MCP JSON-RPC error:', data.error);
+          return res.json({ reply: RESPOSTA_PROCESSANDO });
+        }
+
+        // Extrai resposta de vários formatos possíveis
+        mcpReply =
+          data?.result?.content ||
+          data?.result?.reply ||
+          data?.result?.message ||
+          data?.reply ||
+          data?.message ||
+          data?.content ||
+          '';
+
+        if (mcpReply) {
+          mcpOk = true;
+        }
+      } else {
+        console.error('MCP HTTP error:', response.status);
+      }
+    } catch (error) {
+      console.error('Erro ao chamar MCP:', error);
+      // Falha de rede, timeout, DNS — servidor pode estar hibernando
     }
 
-    const data = await response.json();
-
-    // Tenta extrair a resposta de vários formatos possíveis
-    const reply =
-      data?.reply ||
-      data?.message ||
-      data?.content ||
-      data?.choices?.[0]?.message?.content ||
-      'Resposta recebida da Liat.';
-
-    res.json({ reply });
+    // Se chegou aqui, o MCP não retornou uma resposta válida
+    // O chat continua funcionando, apenas avisa que está processando
+    return res.json({ reply: mcpOk ? mcpReply : RESPOSTA_PROCESSANDO });
   } catch (error) {
-    console.error('Erro ao chamar MCP:', error);
-
-    // Timeout, falha de conexão, DNS, etc. — servidor provavelmente hibernando
-    if (
-      error.name === 'AbortError' ||
-      error.code === 'ECONNREFUSED' ||
-      error.code === 'ENOTFOUND' ||
-      error.code === 'ETIMEDOUT'
-    ) {
-      return res.status(503).json({
-        error: 'servidor_hibernando',
-        mensagem: 'O servidor da Liat está hibernando por falta de uso. Espere uns 20 segundos e tente novamente.',
-      });
-    }
-
-    res.status(500).json({ error: 'Erro interno do servidor' });
+    console.error('Erro interno:', error);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
   }
 });
 
