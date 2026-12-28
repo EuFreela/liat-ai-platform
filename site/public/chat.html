@@ -191,8 +191,35 @@ footer{height:47px;display:flex;align-items:center;justify-content:space-between
 </div>
 <script>
 const form=document.getElementById('form'),input=document.getElementById('message'),conversation=document.getElementById('conversation'),prompts=document.getElementById('prompts');
+
 function add(text,who){conversation.style.display='flex';const b=document.createElement('div');b.className='bubble '+(who==='you'?'you':'');b.textContent=text;conversation.appendChild(b);conversation.scrollTop=conversation.scrollHeight}
-function send(text){const value=(text||'').trim();if(!value)return;add(value,'you');input.value='';setTimeout(()=>add('Esta é uma prévia visual do chat. Para responder às mensagens de verdade, falta conectar a inteligência da Liat. 🤍','liat'),350)}
+
+function setTyping(show){
+  let el=document.getElementById('typing');
+  if(show&&!el){
+    el=document.createElement('div');el.id='typing';el.className='bubble';el.textContent='Liat está digitando…';conversation.appendChild(el);
+  }else if(!show&&el){el.remove();}
+  conversation.scrollTop=conversation.scrollHeight;
+}
+
+async function send(text){
+  const value=(text||'').trim();if(!value)return;
+  add(value,'you');
+  input.value='';
+  setTyping(true);
+  try{
+    const resp=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:value})});
+    if(!resp.ok) throw new Error('Erro ao conectar com a Liat');
+    const data=await resp.json();
+    setTyping(false);
+    add(data.reply||'Sem resposta','liat');
+  }catch(err){
+    setTyping(false);
+    add('Desculpe, não consegui responder no momento. Tente novamente. 🤍','liat');
+    console.error(err);
+  }
+}
+
 form.addEventListener('submit',e=>{e.preventDefault();send(input.value)});
 prompts.addEventListener('click',e=>{const b=e.target.closest('[data-message]');if(b)send(b.dataset.message)});
 </script>
