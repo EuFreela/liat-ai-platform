@@ -99,9 +99,6 @@ app.post('/api/chat', async (req, res) => {
       },
     };
 
-    let mcpOk = false;
-    let mcpReply = '';
-
     try {
       const response = await fetch(MCP_URL, {
         method: 'POST',
@@ -110,54 +107,69 @@ app.post('/api/chat', async (req, res) => {
           Accept: 'application/json, text/event-stream',
         },
         body: JSON.stringify(mcpRequest),
-        // Tempo maior para dar tempo do Render sair da hibernação ou processar
         signal: AbortSignal.timeout(25000),
       });
 
-      if (response.ok) {
-        const text = await response.text();
-
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch (e) {
-          // Não é JSON — retorna texto plano como resposta
-          return res.json({ reply: text || 'Resposta recebida da Liat.' });
-        }
-
-        // Se o MCP respondeu com JSON-RPC error, o servidor está VIVO (não hibernando)
-        if (data && data.error) {
-          console.error('MCP JSON-RPC error:', data.error);
-          return res.json({ reply: RESPOSTA_PROCESSANDO });
-        }
-
-        // Extrai resposta de vários formatos possíveis
-        mcpReply =
-          data?.result?.content ||
-          data?.result?.reply ||
-          data?.result?.message ||
-          data?.reply ||
-          data?.message ||
-          data?.content ||
-          '';
-
-        if (mcpReply) {
-          mcpOk = true;
-        }
-      } else {
+      // Se o servidor caiu / hibernou / não respondeu com HTTP 200
+      if (!response.ok) {
         console.error('MCP HTTP error:', response.status);
+        return res.json({ reply: RESPOSTA_PROCESSANDO });
       }
+
+      const text = await response.text();
+
+      // Não conseguiu ler conteúdo
+      if (!text || text.trim() === '') {
+        return res.json({ reply: RESPOSTA_PROCESSANDO });
+      }
+
+      // Tenta interpretar como JSON
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        // Não é JSON — pode ser texto plano ou evento SSE
+        // Trata como resposta válida da Liat
+        return res.json({ reply: text.trim() || 'Resposta recebida da Liat.' });
+      }
+
+      // Se é JSON-RPC com error explícito, servidor está processando/hibernando
+      if (data && data.error && !data.result) {
+        console.error('MCP JSON-RPC error:', data.error);
+        return res.json({ reply: RESPOSTA_PROCESSANDO });
+      }
+
+      // Extrai resposta de vários formatos possíveis
+      const reply =
+        data?.result?.content ||
+        data?.result?.reply ||
+        data?.result?.message ||
+        data?.result?.text ||
+        data?.reply ||
+        data?.message ||
+        data?.content ||
+        data?.text ||
+        'Resposta recebida da Liat.';
+
+      return res.json({ reply });
     } catch (error) {
       console.error('Erro ao chamar MCP:', error);
-      // Falha de rede, timeout, DNS — servidor pode estar hibernando
-    }
 
-    // Se chegou aqui, o MCP não retornou uma resposta válida
-    // O chat continua funcionando, apenas avisa que está processando
-    return res.json({ reply: mcpOk ? mcpReply : RESPOSTA_PROCESSANDO });
+      // Falha de rede, timeout, DNS — servidor pode estar hibernando
+      if (
+        error.name === 'AbortError' ||
+        error.code === 'ECONNREFUSED' ||
+        error.code === 'ENOTFOUND' ||
+        error.code === 'ETIMEDOUT'
+      ) {
+        return res.json({ reply: RESPOSTA_PROCESSANDO });
+      }
+
+      return res.json({ reply: RESPOSTA_PROCESSANDO });
+    }
   } catch (error) {
     console.error('Erro interno:', error);
-    return res.status(500).json({ error: 'Erro interno do servidor' });
+    return res.json({ reply: RESPOSTA_PROCESSANDO });
   }
 });
 
