@@ -216,7 +216,14 @@ async function send(text){
       add(data.mensagem||'Você atingiu o limite de mensagens. Tente novamente em breve. 🤍','liat');
       return;
     }
-    
+
+    if(resp.status === 503){
+      const data=await resp.json();
+      setTyping(false);
+      add(data.mensagem||'O servidor da Liat está hibernando. Espere uns 20 segundos e tente novamente. 🤍','liat');
+      return;
+    }
+
     if(!resp.ok) throw new Error('Erro ao conectar com a Liat');
     const data=await resp.json();
     setTyping(false);

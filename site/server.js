@@ -7,12 +7,13 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || process.env.CHAT_SERVER_PORT || 3000;
 
+// Endpoint do servidor MCP da Liat (Render — pode hibernar)
+const MCP_URL = process.env.MCP_URL || 'https://liat-mcp.onrender.com/mcp';
+
 // ==================== CONFIGURAÇÃO DE LIMITE ====================
-// Quantas mensagens por IP por janela de tempo
 const MAX_MENSAGENS = parseInt(process.env.MAX_MENSAGENS_POR_MINUTO) || 10;
 const JANELA_MINUTOS = parseInt(process.env.JANELA_RATE_LIMIT_MINUTOS) || 1;
 
-// Armazena contagem por IP: { ip: { count, resetTime } }
 const rateLimitStore = new Map();
 
 function verificarRateLimit(ip) {
@@ -36,20 +37,18 @@ function verificarRateLimit(ip) {
   return { permitido: true, restante: MAX_MENSAGENS - registro.count };
 }
 
-// Middleware de rate limit apenas para /api/chat
 app.use('/api/chat', (req, res, next) => {
   const ip = req.ip || req.connection.remoteAddress || 'desconhecido';
   const resultado = verificarRateLimit(ip);
 
-  // Headers informativos para o cliente
   res.set('X-RateLimit-Limit', MAX_MENSAGENS);
   res.set('X-RateLimit-Remaining', resultado.restante);
 
   if (!resultado.permitido) {
     res.set('Retry-After', resultado.retryAfter || 60);
     return res.status(429).json({
-      error: 'Limite de mensagens excedido.',
-      mensagem: `Você atingiu o limite de ${MAX_MENSAGENS} mensagens por ${JANELA_MINUTOS} minuto(s). Tente novamente em ${resultado.retryAfter || 60} segundos.`,
+      error: 'limite_excedido',
+      mensagem: `Você atingiu o limite de ${MAX_MENSAGENS} mensagem(ns) por ${JANELA_MINUTOS} minuto(s). Tente novamente em ${resultado.retryAfter || 60} segundos.`,
     });
   }
 
@@ -58,9 +57,8 @@ app.use('/api/chat', (req, res, next) => {
 
 // ==================== MIDDLEWARES ====================
 app.use(cors({ origin: process.env.CHAT_CORS_ORIGIN || '*' }));
-app.use(express.json({ limit: '10kb' })); // limita tamanho do corpo da requisição
+app.use(express.json({ limit: '10kb' }));
 
-// Headers de segurança básicos
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'no-referrer');
@@ -70,12 +68,12 @@ app.use((req, res, next) => {
 // Serve os arquivos estáticos do build do Vite (inclui o chat.html)
 app.use(express.static('dist'));
 
-// Rota de saúde para verificar se o servidor está vivo
+// Rota de saúde
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', servico: 'Liat Chat' });
+  res.json({ status: 'ok', servico: 'Liat Chat', mcp: MCP_URL });
 });
 
-// Rota do chat: proxy para a NVIDIA (NIM)
+// Rota do chat: proxy para o MCP da Liat no Render
 app.post('/api/chat', async (req, res) => {
   try {
     const { message } = req.body;
@@ -84,61 +82,56 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Mensagem não fornecida' });
     }
 
-    // Limita tamanho da mensagem para evitar abuso
     if (message.length > 1000) {
       return res.status(400).json({ error: 'Mensagem muito longa (máximo 1000 caracteres).' });
     }
 
-    const apiKey = process.env.NVIDIA_API_KEY;
-    const baseUrl = process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1';
-    const model = process.env.NVIDIA_MODEL || 'meta/llama-3.1-8b-instruct';
-    const temperature = parseFloat(process.env.NVIDIA_TEMPERATURE) || 0.7;
-
-    if (!apiKey || apiKey === 'SUA_CHAVE_NVIDIA_AQUI') {
-      return res.status(500).json({ error: 'NVIDIA_API_KEY não configurada no servidor' });
-    }
-
-    const response = await fetch(`${baseUrl}/chat/completions`, {
+    // Chama o MCP da Liat (pode hibernar se não houver uso)
+    const response = await fetch(MCP_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'system',
-            content: 'Você é a Liat, uma assistente amigável e criativa. Responda em português do Brasil, de forma acolhedora e direta.',
-          },
-          { role: 'user', content: message },
-        ],
-        temperature,
-        stream: false,
+        message,
       }),
-      // Timeout de 30 segundos para não travar o servidor
-      signal: AbortSignal.timeout(30000),
+      // Tempo maior para dar tempo do Render sair da hibernação
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Erro NVIDIA:', response.status, errorText);
-      return res
-        .status(response.status)
-        .json({ error: `Erro da NVIDIA (${response.status}): ${errorText}` });
+      // 503, 502, 504 etc. — típico de servidor hibernando
+      return res.status(503).json({
+        error: 'servidor_hibernando',
+        mensagem: 'O servidor da Liat está hibernando por falta de uso. Espere uns 20 segundos e tente novamente.',
+      });
     }
 
     const data = await response.json();
+
+    // Tenta extrair a resposta de vários formatos possíveis
     const reply =
-      data.choices?.[0]?.message?.content ||
-      'Desculpe, não consegui gerar uma resposta.';
+      data?.reply ||
+      data?.message ||
+      data?.content ||
+      data?.choices?.[0]?.message?.content ||
+      'Resposta recebida da Liat.';
 
     res.json({ reply });
   } catch (error) {
-    console.error('Erro no servidor do chat:', error);
+    console.error('Erro ao chamar MCP:', error);
 
-    if (error.name === 'AbortError') {
-      return res.status(504).json({ error: 'A resposta da Liat demorou demais. Tente novamente.' });
+    // Timeout, falha de conexão, DNS, etc. — servidor provavelmente hibernando
+    if (
+      error.name === 'AbortError' ||
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'ENOTFOUND' ||
+      error.code === 'ETIMEDOUT'
+    ) {
+      return res.status(503).json({
+        error: 'servidor_hibernando',
+        mensagem: 'O servidor da Liat está hibernando por falta de uso. Espere uns 20 segundos e tente novamente.',
+      });
     }
 
     res.status(500).json({ error: 'Erro interno do servidor' });
@@ -147,5 +140,6 @@ app.post('/api/chat', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Servidor Liat rodando em http://localhost:${PORT}`);
+  console.log(`MCP: ${MCP_URL}`);
   console.log(`Rate limit: ${MAX_MENSAGENS} mensagem(ns) por ${JANELA_MINUTOS} minuto(s) por IP`);
 });
