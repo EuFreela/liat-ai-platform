@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import express from 'express';
 import { app } from './src/app.js';
 import { McpClient } from './src/adapters/mcp/mcp-client.js';
 import { env } from './src/config/env.js';
@@ -51,6 +52,9 @@ async function startServer() {
     await McpClient.disconnect();
     process.exit(1);
   }
+
+  // Servir arquivos estáticos do build do Vite (somente local)
+  app.use(express.static('dist'));
 
   const PORT = env.PORT;
   server = app.listen(PORT, () => {
