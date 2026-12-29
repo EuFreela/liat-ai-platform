@@ -41,6 +41,9 @@ main{flex:1;display:flex;justify-content:flex-end;align-items:center;padding:34p
 .send{width:37px;height:37px;border:0;border-radius:50%;background:transparent;color:#fff4eb;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
 .send:hover{background:#ffffff20}.send:active{transform:scale(.94)}
 .send svg{width:20px;height:20px}
+.btn-limpar-chat{width:37px;height:37px;border:0;border-radius:50%;background:transparent;color:#fff4eb;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
+.btn-limpar-chat:hover{background:#ffffff20;transform:translateY(-2px)}
+.btn-limpar-chat svg{width:20px;height:20px}
 footer{height:47px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,.2);flex-shrink:0}
 .footer a{color:#e8a58c;text-decoration:none}
 .btn-limpar{background:transparent;border:1px solid rgba(255,239,222,.34);color:#e8a58c;border-radius:30px;padding:6px 14px;font:9px 'DM Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
@@ -177,6 +180,9 @@ footer{height:47px;display:flex;align-items:center;justify-content:space-between
 <div class="conversation" id="conversation" aria-live="polite"></div>
 <form class="composer" id="form">
 <input id="message" autocomplete="off" placeholder="Digite sua mensagem..." aria-label="Digite sua mensagem">
+<button class="btn-limpar-chat" id="btnLimparChat" aria-label="Limpar conversa">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path d="M8 6V4.6a2 2 0 0 1 1-1.95l.122-.065a1.2 1.2 0 0 1 1.485.222L15 6.6a2 2 0 0 1 1.328.92L17 8a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.934a1 1 0 0 1 .949.276l.106.012a1 1 0 0 1 .864 1.055L10 9a1 1 0 0 1 1-.18l2 2z"/></svg>
+</button>
 <button class="send" type="submit" aria-label="Enviar">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
 </button>
