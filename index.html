@@ -7,9 +7,58 @@
     <meta name="theme-color" content="#f4f2ed" />
     <meta name="description" content="Liat MCP — um experimento educacional com LangChain, RAG e Model Context Protocol." />
     <title>Liat — Conhecimento conectado</title>
+    <style>
+      .btn-topo {
+        position: fixed;
+        left: 28px;
+        bottom: 28px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #7456d8;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        box-shadow: 0 10px 30px rgba(116, 86, 216, 0.35);
+        z-index: 9999;
+        cursor: pointer;
+        border: none;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(30px);
+        transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+      }
+      .btn-topo.mostrar {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+      .btn-topo:hover {
+        background: #563ab5;
+        box-shadow: 0 14px 38px rgba(86, 58, 181, 0.45);
+        transform: translateY(-3px);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <button class="btn-topo" id="btnTopo" aria-label="Voltar ao topo">↑</button>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      const btnTopo = document.getElementById('btnTopo');
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 150) {
+          btnTopo.classList.add('mostrar');
+        } else {
+          btnTopo.classList.remove('mostrar');
+        }
+      });
+      btnTopo.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    </script>
   </body>
 </html>
