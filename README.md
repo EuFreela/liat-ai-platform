@@ -10,7 +10,7 @@ O projeto investiga como assistentes de IA podem ampliar suas capacidades ao ace
 
 Este experimento foi inicialmente desenvolvido e especializado nos projetos de Lameck (informação publica), mas sua arquitetura permite ser adaptada para empresas de diferentes segmentos, substituindo o contexto original pelo conhecimento específico de cada organização. A Liat é um exemplo dessa aplicação: uma agente de IA especialista em moda, capaz de consultar informações de uma loja, acessar catálogos, apresentar peças, imagens e sugestões de looks personalizados. Nas próximas fases, a proposta é integrar recursos de visão computacional e geração de imagens por IA, permitindo que o usuário envie uma fotografia própria e visualize produções de looks com peças disponíveis na loja. A arquitetura utiliza o MCP (Model Context Protocol) para integrar diferentes ferramentas, serviços, sistemas e bases de conhecimento, ampliando as possibilidades de aplicação e especialização do agente.
 
-Este experimento é uma prova de conceito gratuita, com funcionalidades e recursos limitados, desenvolvida para demonstrar capacidades técnicas e explorar possibilidades de aplicação de IA, complementando o currículo e o portfólio profissional de Lameck.
+Este experimento é uma prova de conceito gratuita, com funcionalidades e recursos limitados, desenvolvida para demonstrar capacidades técnicas e explorar possibilidades de aplicação de IA, complementando o currículo e o portfólio profissional de Lameck. Pode ficar indisponível. Posso apresenta-lo em entrevista - caso o head-hunter não consiga acesso.
 
 ## Sobre o projeto
 
