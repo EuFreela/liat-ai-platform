@@ -4,6 +4,7 @@ import {
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const MCP_URL = process.env.MCP_URL || 'https://liat-mcp.onrender.com/mcp';
+const MCP_BASE_URL = MCP_URL.replace(/\/mcp.*$/, '');
 
 let client = null;
 let transport = null;
@@ -14,6 +15,27 @@ let sessionId = null;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function wakeUpServer() {
+  try {
+    console.log('[MCP] Tentando acordar servidor em', MCP_BASE_URL);
+    const response = await fetch(MCP_BASE_URL, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+    if (response.ok) {
+      const data = await response.json().catch(() => ({}));
+      console.log('[MCP] Servidor acordado:', data.service || 'OK');
+      return true;
+    } else {
+      console.warn('[MCP] Falha ao acordar servidor:', response.status);
+      return false;
+    }
+  } catch (error) {
+    console.error('[MCP] Erro ao acordar servidor:', error.message);
+    return false;
+  }
 }
 
 function isSessionError(error) {
@@ -71,6 +93,11 @@ async function doConnect(forceNew = false) {
     }
 
     console.log('[MCP] Iniciando conexão...');
+
+    // Tenta acordar o servidor (Render hiberna após inatividade)
+    await wakeUpServer();
+    // Pequeno delay para o servidor ficar pronto
+    await sleep(1500);
 
     if (transport) {
       try {
@@ -170,6 +197,18 @@ export class McpClient {
           toolsCache = [];
           // Pequeno delay antes de retry
           await sleep(200);
+          continue;
+        }
+
+        // Erro de conexão/rede - tenta acordar servidor antes de retry
+        if (attempt < maxAttempts) {
+          console.warn('[MCP] Erro de conexão, tentando acordar servidor...');
+          await wakeUpServer();
+          await sleep(2000);
+          connected = false;
+          client = null;
+          transport = null;
+          toolsCache = [];
           continue;
         }
 
