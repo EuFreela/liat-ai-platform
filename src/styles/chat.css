@@ -161,7 +161,7 @@
   gap: 0;
 }
 .chat-page .chat-panel {
-  height: min(82vh, 820px);
+  height: min(79vh, 820px);
   min-height: 620px;
   display: flex;
   flex-direction: column;
@@ -319,27 +319,11 @@
   justify-content: space-between;
   border-top: 1px solid rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
+  margin-bottom: 20px;
 }
 .chat-page .footer a {
   color: #e8a58c;
   text-decoration: none;
-}
-.chat-page .btn-limpar {
-  background: transparent;
-  border: 1px solid rgba(255, 239, 222, 0.34);
-  color: #e8a58c;
-  border-radius: 30px;
-  padding: 6px 14px;
-  font: 9px 'DM Mono', monospace;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-.chat-page .btn-limpar:hover {
-  background: rgba(255, 239, 222, 0.12);
-  border-color: rgba(255, 239, 222, 0.55);
-  color: #fff4e9;
 }
 .chat-page .btn-voltar {
   background: transparent;

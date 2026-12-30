@@ -188,7 +188,6 @@ export default function ChatPage() {
         <footer>
           <span className="footer">liat · um cantinho nosso</span>
           <a href="/" className="footer btn-voltar" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Voltar ao início ↗</a>
-          <button className="footer btn-limpar" id="btnLimpar" type="button" onClick={limparChat}>Limpar chat ↗</button>
         </footer>
       </div>
     </div>
