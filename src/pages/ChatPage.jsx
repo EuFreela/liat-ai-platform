@@ -150,12 +150,20 @@ export default function ChatPage() {
               </div>
               <div className="conversation" id="conversation" ref={conversationRef} aria-live="polite">
                 {conversation.map((b, i) => (
-                  <div key={i} className={`bubble ${b.who}`}>
-                    {b.text}
+                  <div key={i} className={`message-row ${b.who}`}>
+                    {b.who === 'liat' && (
+                      <div className="avatar bubble-avatar" aria-hidden="true"></div>
+                    )}
+                    <div className={`bubble ${b.who}`}>
+                      {b.text}
+                    </div>
                   </div>
                 ))}
                 {typing && (
-                  <div className="bubble" id="typing">Liat está digitando…</div>
+                  <div className="message-row liat">
+                    <div className="avatar bubble-avatar" aria-hidden="true"></div>
+                    <div className="bubble" id="typing">Liat está digitando…</div>
+                  </div>
                 )}
               </div>
               <form className="composer" id="form" onSubmit={handleSend}>

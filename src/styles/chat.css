@@ -226,6 +226,42 @@
   scrollbar-width: thin;
   scrollbar-color: #b98a75 transparent;
 }
+.chat-page .chat-panel .message-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  width: 100%;
+}
+.chat-page .chat-panel .message-row.liat {
+  justify-content: flex-start;
+}
+.chat-page .chat-panel .message-row.you {
+  justify-content: flex-end;
+}
+.chat-page .chat-panel .message-row.you .bubble {
+  margin-left: auto;
+}
+.chat-page .chat-panel .bubble-avatar {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background-image: url('/lia-chat-background.webp');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  box-shadow: 0 2px 8px #100b0880;
+  overflow: hidden;
+  object-fit: cover;
+  object-position: center;
+}
+.chat-page .chat-panel .message-row.you .bubble-avatar {
+  display: none;
+}
 .chat-page .chat-panel .bubble {
   max-width: 86%;
   padding: 13px 17px;
@@ -237,7 +273,6 @@
   white-space: pre-wrap;
 }
 .chat-page .chat-panel .bubble.you {
-  align-self: flex-end;
   background: rgba(181, 109, 83, 0.88);
 }
 .chat-page .chat-panel .composer {
@@ -396,6 +431,14 @@
   .chat-page .chat-panel .welcome-card p {
     font-size: 13px;
   }
+  .chat-page .chat-panel .bubble-avatar {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    aspect-ratio: 1 / 1;
+    flex: 0 0 36px;
+  }
 }
 @media (max-width: 520px) {
   .chat-page .main-layout {
@@ -424,6 +467,14 @@
   }
   .chat-page .chat-panel .welcome-card p {
     font-size: 11px;
+  }
+  .chat-page .chat-panel .bubble-avatar {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    aspect-ratio: 1 / 1;
+    flex: 0 0 32px;
   }
   .chat-page .icebreakers .prompts {
     grid-template-columns: 1fr;
