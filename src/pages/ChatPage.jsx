@@ -7,6 +7,14 @@ const ICEBREAKER_PROMPTS = [
   { text: 'Me dê um look inpirador 👀✨', message: 'Me dê um look inpirador 👀✨' },
 ];
 
+function parseMarkdown(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
 export default function ChatPage() {
   const navigate = useNavigate();
   const [conversationId, setConversationId] = useState(
@@ -154,9 +162,7 @@ export default function ChatPage() {
                     {b.who === 'liat' && (
                       <div className="avatar bubble-avatar" aria-hidden="true"></div>
                     )}
-                    <div className={`bubble ${b.who}`}>
-                      {b.text}
-                    </div>
+                    <div className={`bubble ${b.who}`} dangerouslySetInnerHTML={{ __html: parseMarkdown(b.text) }} />
                   </div>
                 ))}
                 {typing && (

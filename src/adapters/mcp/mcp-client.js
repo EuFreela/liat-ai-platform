@@ -9,68 +9,178 @@ let client = null;
 let transport = null;
 let connected = false;
 let toolsCache = [];
+let connectionLock = null;
+let sessionId = null;
 
-export class McpClient {
-  static async connect() {
-    if (connected && client) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isSessionError(error) {
+  if (!error) return false;
+  const message = error.message || String(error);
+  return (
+    message.includes('Session not found') ||
+    message.includes('session not found') ||
+    message.includes('-32001') ||
+    message.includes('Invalid session') ||
+    message.includes('session expired')
+  );
+}
+
+async function acquireLock() {
+  while (connectionLock) {
+    await sleep(50);
+  }
+  connectionLock = true;
+}
+
+function releaseLock() {
+  connectionLock = false;
+}
+
+async function createTransport() {
+  return new StreamableHTTPClientTransport(new URL(MCP_URL));
+}
+
+async function initializeClient(newTransport) {
+  const newClient = new Client({
+    name: 'liat-chat',
+    version: '1.0.0',
+  });
+
+  await newClient.connect(newTransport);
+  return newClient;
+}
+
+async function loadTools(newClient) {
+  try {
+    const { tools } = await newClient.listTools();
+    toolsCache = tools || [];
+  } catch (error) {
+    console.error('[MCP] Falha ao listar ferramentas:', error.message);
+    toolsCache = [];
+  }
+}
+
+async function doConnect(forceNew = false) {
+  await acquireLock();
+  try {
+    if (connected && client && transport && !forceNew) {
       return client;
     }
 
-    transport = new StreamableHTTPClientTransport(new URL(MCP_URL));
-    client = new Client({
-      name: 'liat-chat',
-      version: '1.0.0',
-    });
+    console.log('[MCP] Iniciando conexão...');
 
-    await client.connect(transport);
+    if (transport) {
+      try {
+        transport.close();
+      } catch (e) {
+        // ignora erros de fechamento
+      }
+      transport = null;
+    }
+    client = null;
+    connected = false;
+    toolsCache = [];
+
+    transport = await createTransport();
+    client = await initializeClient(transport);
     connected = true;
 
-    try {
-      const { tools } = await client.listTools();
-      toolsCache = tools || [];
-    } catch (error) {
-      toolsCache = [];
-    }
+    console.log('[MCP] Conexão estabelecida com sucesso');
+    await loadTools(client);
 
     return client;
+  } catch (error) {
+    connected = false;
+    client = null;
+    transport = null;
+    toolsCache = [];
+    console.error('[MCP] Falha na conexão:', error.message);
+    throw error;
+  } finally {
+    releaseLock();
+  }
+}
+
+export class McpClient {
+  static async connect(forceNew = false) {
+    return doConnect(forceNew);
+  }
+
+  static async ensureConnected() {
+    if (connected && client && transport) {
+      return client;
+    }
+    return doConnect();
   }
 
   static async listTools() {
-    if (!connected || !client) {
-      await McpClient.connect();
+    try {
+      await McpClient.ensureConnected();
+      return toolsCache;
+    } catch (error) {
+      if (isSessionError(error)) {
+        console.warn('[MCP] Sessão expirada ao listar ferramentas, reconectando...');
+        await doConnect(true);
+        return toolsCache;
+      }
+      throw error;
     }
-    return toolsCache;
   }
 
   static async callTool(name, arguments_) {
-    if (!connected || !client) {
-      await McpClient.connect();
-    }
+    let attempt = 0;
+    const maxAttempts = 2;
 
-    // Garante que argumentos sejam um objeto JavaScript, nunca string
-    let parsedArgs = arguments_;
-    if (typeof parsedArgs === 'string') {
+    while (attempt < maxAttempts) {
+      attempt++;
+
       try {
-        parsedArgs = JSON.parse(parsedArgs);
-      } catch (e) {
-        console.error(`[MCP] Falha ao fazer parse dos argumentos da tool "${name}":`, e.message);
-        parsedArgs = {};
+        await McpClient.ensureConnected();
+
+        // Garante que argumentos sejam um objeto JavaScript, nunca string
+        let parsedArgs = arguments_;
+        if (typeof parsedArgs === 'string') {
+          try {
+            parsedArgs = JSON.parse(parsedArgs);
+          } catch (e) {
+            console.error(`[MCP] Falha ao fazer parse dos argumentos da tool "${name}":`, e.message);
+            parsedArgs = {};
+          }
+        }
+        if (typeof parsedArgs !== 'object' || parsedArgs === null || Array.isArray(parsedArgs)) {
+          parsedArgs = {};
+        }
+
+        const result = await client.callTool({
+          name,
+          arguments: parsedArgs,
+        });
+        return { ok: true, result };
+      } catch (error) {
+        console.error(`[MCP] Erro ao executar tool "${name}" (tentativa ${attempt}/${maxAttempts}):`, error.message);
+
+        if (isSessionError(error)) {
+          console.warn('[MCP] Sessão inválida/expirada detectada, forçando reconexão...');
+          connected = false;
+          client = null;
+          transport = null;
+          toolsCache = [];
+          // Pequeno delay antes de retry
+          await sleep(200);
+          continue;
+        }
+
+        if (attempt >= maxAttempts) {
+          return { ok: false, error: error.message };
+        }
+        await sleep(100 * attempt);
       }
     }
-    if (typeof parsedArgs !== 'object' || parsedArgs === null || Array.isArray(parsedArgs)) {
-      parsedArgs = {};
-    }
 
-    try {
-      const result = await client.callTool({
-        name,
-        arguments: parsedArgs,
-      });
-      return { ok: true, result };
-    } catch (error) {
-      console.error(`[MCP] Erro ao executar tool "${name}":`, error.message);
-      return { ok: false, error: error.message };
-    }
+    return { ok: false, error: 'Máximo de tentativas excedido' };
   }
 
   static isConnected() {
@@ -78,17 +188,27 @@ export class McpClient {
   }
 
   static async disconnect() {
+    console.log('[MCP] Encerrando conexão...');
     connected = false;
     toolsCache = [];
     client = null;
     if (transport) {
       try {
         transport.close();
+        console.log('[MCP] Transporte fechado');
       } catch (error) {
-        /* ignora */
+        console.error('[MCP] Erro ao fechar transporte:', error.message);
       }
       transport = null;
     }
+  }
+
+  static getSessionId() {
+    return sessionId;
+  }
+
+  static setSessionId(id) {
+    sessionId = id;
   }
 }
 

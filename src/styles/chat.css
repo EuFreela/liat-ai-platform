@@ -280,6 +280,27 @@
 .chat-page .chat-panel .bubble.you {
   background: rgba(181, 109, 83, 0.88);
 }
+.chat-page .chat-panel .bubble strong {
+  font-weight: 600;
+  color: #fff4eb;
+}
+.chat-page .chat-panel .bubble em {
+  font-style: italic;
+  color: #f3e8de;
+}
+.chat-page .chat-panel .bubble code {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.9em;
+  background: rgba(20, 14, 10, 0.6);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #f5d9c8;
+}
+.chat-page .chat-panel .bubble br {
+  display: block;
+  content: "";
+  margin: 4px 0;
+}
 .chat-page .chat-panel .composer {
   flex-shrink: 0;
   margin: 12px 0 0;

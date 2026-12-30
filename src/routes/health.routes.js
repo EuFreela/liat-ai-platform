@@ -14,13 +14,14 @@ export function healthRoutes() {
 
     try {
       mcpConnected = McpClient.isConnected();
-      if (!mcpConnected) {
-        await McpClient.connect();
-        mcpConnected = McpClient.isConnected();
+      if (mcpConnected) {
+        mcpTools = await McpClient.listTools();
+      } else {
+        // Health check não deve forçar conexão - apenas reporta estado
+        mcpTools = [];
       }
-      mcpTools = await McpClient.listTools();
     } catch (error) {
-      console.error('[Health] MCP indisponível:', error.message);
+      console.error('[Health] Erro ao verificar MCP:', error.message);
     }
 
     let nvidiaConfigured = false;
