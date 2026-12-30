@@ -175,36 +175,41 @@
   overflow: hidden;
 }
 .chat-page .chat-panel .welcome {
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 14px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   flex-shrink: 0;
 }
 .chat-page .chat-panel .avatar {
-  width: 64px;
-  height: 64px;
-  flex-basis: 64px;
+  width: 56px;
+  height: 56px;
+  flex-basis: 56px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.55);
   background-image: url('/lia-chat-background.webp');
   background-size: cover;
-  background-position: 48% 22%;
+  background-position: center center;
+  background-repeat: no-repeat;
   box-shadow: 0 3px 15px #100b0880;
+  flex-shrink: 0;
 }
 .chat-page .chat-panel .welcome-card {
-  padding: 17px 21px 16px;
-  border-radius: 24px;
+  padding: 12px 18px;
+  border-radius: 20px;
   background: rgba(58, 43, 33, 0.58);
   border-color: rgba(255, 239, 222, 0.43);
   flex: 1;
   border: 1px solid var(--line);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 30px #120c0850;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
 }
 .chat-page .chat-panel .welcome-card h1 {
-  font: 500 27px / 1.2 'Playfair Display', serif;
-  margin-bottom: 6px;
+  font: 500 24px / 1.2 'Playfair Display', serif;
+  margin: 0;
   color: #fff4eb;
 }
 .chat-page .chat-panel .welcome-card p {
@@ -424,9 +429,16 @@
     width: 48px;
     height: 48px;
     flex-basis: 48px;
+    background-position: center center;
+    background-repeat: no-repeat;
+  }
+  .chat-page .chat-panel .welcome-card {
+    padding: 10px 16px;
+    border-radius: 18px;
+    min-height: 48px;
   }
   .chat-page .chat-panel .welcome-card h1 {
-    font-size: 21px;
+    font-size: 20px;
   }
   .chat-page .chat-panel .welcome-card p {
     font-size: 13px;
@@ -457,10 +469,16 @@
     width: 40px;
     height: 40px;
     flex-basis: 40px;
+    background-position: center center;
+    background-repeat: no-repeat;
   }
   .chat-page .chat-panel .welcome-card {
-    padding: 12px 13px;
-    border-radius: 16px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    min-height: 40px;
+  }
+  .chat-page .chat-panel .welcome-card h1 {
+    font-size: 17px;
   }
   .chat-page .chat-panel .welcome-card h1 {
     font-size: 18px;

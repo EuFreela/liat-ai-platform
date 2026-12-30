@@ -145,7 +145,7 @@ export default function ChatPage() {
               <div className="welcome">
                 <div className="avatar" aria-hidden="true"></div>
                 <div className="welcome-card">
-                  <h1>Oi! Eu sou a Liat. ♡</h1>
+                  <h1>Oi! Eu sou a Liat. ♡ 🐇</h1>
                 </div>
               </div>
               <div className="conversation" id="conversation" ref={conversationRef} aria-live="polite">
