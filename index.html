@@ -77,8 +77,18 @@
     <script>
       const btnChat = document.getElementById('btnChat');
       btnChat.addEventListener('click', () => {
-        window.location.href = '/chat.html';
+        window.location.href = '/chat';
       });
+      const syncChatButton = () => {
+        btnChat.style.display = window.location.pathname === '/chat' ? 'none' : 'flex';
+      };
+      syncChatButton();
+      window.addEventListener('popstate', syncChatButton);
+      const _pushState = history.pushState.bind(history);
+      history.pushState = function (...args) { _pushState(...args); syncChatButton(); };
+      const _replaceState = history.replaceState.bind(history);
+      history.replaceState = function (...args) { _replaceState(...args); syncChatButton(); };
+
       const btnTopo = document.getElementById('btnTopo');
       window.addEventListener('scroll', () => {
         if (window.scrollY > 150) {

@@ -1,0 +1,188 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { chatService } from '../services/chat.service';
+import '../styles/chat.css';
+
+const ICEBREAKER_PROMPTS = [
+  { text: 'Me dê um look inpirador 👀✨', message: 'Me dê um look inpirador 👀✨' },
+];
+
+export default function ChatPage() {
+  const navigate = useNavigate();
+  const [conversationId, setConversationId] = useState(
+    () => localStorage.getItem('liat_conversation_id') || null
+  );
+  const [message, setMessage] = useState('');
+  const [conversation, setConversation] = useState([]);
+  const [typing, setTyping] = useState(false);
+  const conversationRef = useRef(null);
+
+  useEffect(() => {
+    const el = conversationRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [conversation, typing]);
+
+  useEffect(() => {
+    const prevBg = document.body.style.background;
+    const prevColor = document.body.style.color;
+    const prevOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.background = '#211913';
+    document.body.style.color = '#fff4eb';
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.background = prevBg;
+      document.body.style.color = prevColor;
+      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, []);
+
+  async function handleSend(e) {
+    e.preventDefault();
+    const value = message.trim();
+    if (!value || typing) return;
+
+    const next = [...conversation, { text: value, who: 'you' }];
+    setConversation(next);
+    setMessage('');
+    setTyping(true);
+
+    try {
+      const resp = await chatService.sendMessage(value, conversationId);
+      setConversation((prev) => [...prev, { text: resp.reply || 'Sem resposta', who: 'liat' }]);
+      if (resp.conversationId) {
+        setConversationId(resp.conversationId);
+        localStorage.setItem('liat_conversation_id', resp.conversationId);
+      }
+    } catch (err) {
+      console.error(err);
+      setConversation((prev) => [
+        ...prev,
+        { text: 'Desculpe, não consegui responder no momento. Tente novamente. 🤍', who: 'liat' },
+      ]);
+    } finally {
+      setTyping(false);
+    }
+  }
+
+  async function limparChat() {
+    const currentId = conversationId;
+    setConversation([]);
+    setConversationId(null);
+    localStorage.removeItem('liat_conversation_id');
+    try {
+      await chatService.clearConversation(currentId);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function handlePromptClick(promptMessage) {
+    if (typing) return;
+    sendMessage(promptMessage);
+  }
+
+  function sendMessage(value) {
+    const trimmed = value.trim();
+    if (!trimmed || typing) return;
+
+    const next = [...conversation, { text: trimmed, who: 'you' }];
+    setConversation(next);
+    setMessage('');
+    setTyping(true);
+
+    chatService.sendMessage(trimmed, conversationId)
+      .then((resp) => {
+        setConversation((prev) => [...prev, { text: resp.reply || 'Sem resposta', who: 'liat' }]);
+        if (resp.conversationId) {
+          setConversationId(resp.conversationId);
+          localStorage.setItem('liat_conversation_id', resp.conversationId);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        setConversation((prev) => [
+          ...prev,
+          { text: 'Desculpe, não consegui responder no momento. Tente novamente. 🤍', who: 'liat' },
+        ]);
+      })
+      .finally(() => {
+        setTyping(false);
+      });
+  }
+
+  return (
+    <div className="chat-page">
+      <div className="backdrop"></div>
+      <div className="page">
+        <header>
+          <div className="brand">Liat<span className="heart">♡</span></div>
+          <div className="top-note">um espaço para conversar</div>
+        </header>
+        <main className="main-layout">
+          <aside className="icebreakers" aria-label="Quebra-gelos">
+            <div className="signature signature-left">Liat<span>♡</span></div>
+            <div className="ice-title">Quebra-gelos</div>
+            <p className="ice-subtitle">Se não souber por onde começar…</p>
+            <div className="prompts" id="prompts">
+              {ICEBREAKER_PROMPTS.map((p) => (
+                <button
+                  key={p.text}
+                  className="prompt"
+                  type="button"
+                  data-message={p.message}
+                  onClick={() => handlePromptClick(p.message)}
+                >
+                  {p.text}
+                </button>
+              ))}
+            </div>
+          </aside>
+          <section className="chat-area" aria-label="Conversa com Liat">
+            <div className="chat-panel">
+              <div className="welcome">
+                <div className="avatar" aria-hidden="true"></div>
+                <div className="welcome-card">
+                  <h1>Oi! Eu sou a Liat. ♡</h1>
+                </div>
+              </div>
+              <div className="conversation" id="conversation" ref={conversationRef} aria-live="polite">
+                {conversation.map((b, i) => (
+                  <div key={i} className={`bubble ${b.who}`}>
+                    {b.text}
+                  </div>
+                ))}
+                {typing && (
+                  <div className="bubble" id="typing">Liat está digitando…</div>
+                )}
+              </div>
+              <form className="composer" id="form" onSubmit={handleSend}>
+                <input
+                  id="message"
+                  autoComplete="off"
+                  placeholder="Digite sua mensagem..."
+                  aria-label="Digite sua mensagem"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+                <button className="send" type="submit" aria-label="Enviar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m22 2-7 20-4-9-9-4Z"/>
+                    <path d="M22 2 11 13"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </section>
+        </main>
+        <footer>
+          <span className="footer">liat · um cantinho nosso</span>
+          <a href="/" className="footer btn-voltar" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Voltar ao início ↗</a>
+          <button className="footer btn-limpar" id="btnLimpar" type="button" onClick={limparChat}>Limpar chat ↗</button>
+        </footer>
+      </div>
+    </div>
+  );
+}

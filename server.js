@@ -56,6 +56,14 @@ async function startServer() {
   // Servir arquivos estáticos do build do Vite (somente local)
   app.use(express.static('dist'));
 
+  // SPA fallback: servir index.html para rotas não-API (React Router)
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (req.path.startsWith('/api')) return res.status(404).json({ error: 'Not found' });
+    if (req.path.includes('.')) return res.status(404).json({ error: 'Not found' });
+    return res.sendFile('index.html', { root: 'dist' });
+  });
+
   const PORT = env.PORT;
   server = app.listen(PORT, () => {
     console.log(`Servidor Liat rodando em http://localhost:${PORT}`);
