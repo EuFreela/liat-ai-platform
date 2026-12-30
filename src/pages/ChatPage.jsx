@@ -33,17 +33,17 @@ export default function ChatPage() {
   useEffect(() => {
     const prevBg = document.body.style.background;
     const prevColor = document.body.style.color;
-    const prevOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflowY = document.body.style.overflowY;
+    const prevHtmlOverflowY = document.documentElement.style.overflowY;
     document.body.style.background = '#211913';
     document.body.style.color = '#fff4eb';
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflowY = 'hidden';
+    document.documentElement.style.overflowY = 'hidden';
     return () => {
       document.body.style.background = prevBg;
       document.body.style.color = prevColor;
-      document.body.style.overflow = prevOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflowY = prevBodyOverflowY;
+      document.documentElement.style.overflowY = prevHtmlOverflowY;
     };
   }, []);
 
@@ -134,7 +134,20 @@ export default function ChatPage() {
             <div className="signature signature-left">Liat<span>♡</span></div>
             <div className="ice-title">Quebra-gelos</div>
             <p className="ice-subtitle">Se não souber por onde começar…</p>
-            <div className="prompts" id="prompts">
+            <div className="video-thumbnail" aria-label="Vídeo da Liat">
+              <p className="video-label">Vídeo da Liat</p>
+            <iframe
+              width="100%"
+              height="100%"
+              src="https://www.youtube.com/embed/NP7uIrj6mY4?autoplay=1&loop=1"
+              title="Vídeo da Liat"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              loading="eager"
+            />
+          </div>
+          <div className="prompts" id="prompts">
               {ICEBREAKER_PROMPTS.map((p) => (
                 <button
                   key={p.text}

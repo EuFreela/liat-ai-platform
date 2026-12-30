@@ -125,6 +125,36 @@
   color: #ead8ca;
   margin: 0 0 18px;
 }
+.chat-page .video-thumbnail {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255, 239, 222, 0.3);
+  box-shadow: 0 8px 24px #160e0a44;
+  position: relative;
+}
+.chat-page .video-thumbnail iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  border-radius: 16px;
+}
+.chat-page .video-label {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  font: 500 12px 'DM Sans', sans-serif;
+  color: #fff4eb;
+  background: rgba(20, 14, 10, 0.7);
+  padding: 4px 10px;
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  z-index: 1;
+  pointer-events: none;
+}
 .chat-page .icebreakers .prompts {
   display: flex;
   flex-direction: column;
@@ -415,6 +445,19 @@
     max-width: none;
     width: 100%;
     padding: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b98a75 transparent;
+  }
+  .chat-page .icebreakers::-webkit-scrollbar {
+    height: 6px;
+  }
+  .chat-page .icebreakers::-webkit-scrollbar-thumb {
+    background: #b98a75;
+    border-radius: 3px;
+  }
+  .chat-page .icebreakers::-webkit-scrollbar-track {
+    background: transparent;
   }
   .chat-page .signature-left {
     font-size: 76px;
@@ -430,13 +473,32 @@
     margin-bottom: 12px;
   }
   .chat-page .icebreakers .prompts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 9px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b98a75 transparent;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chat-page .icebreakers .prompts::-webkit-scrollbar {
+    height: 6px;
+  }
+  .chat-page .icebreakers .prompts::-webkit-scrollbar-thumb {
+    background: #b98a75;
+    border-radius: 3px;
+  }
+  .chat-page .icebreakers .prompts::-webkit-scrollbar-track {
+    background: transparent;
   }
   .chat-page .icebreakers .prompt {
     font-size: 12px;
     padding: 12px 14px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-width: 160px;
   }
   .chat-page .chat-area {
     order: 1;
