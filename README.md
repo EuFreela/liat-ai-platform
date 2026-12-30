@@ -1,5 +1,7 @@
 # Liat MCP
 
+![Liat MCP Cover](public/cover.webp)
+
 **Conhecimento conectado.**
 
 A Liat MCP é um experimento em Inteligência Artificial que explora a integração entre modelos de linguagem, conhecimento externo e ferramentas por meio do **Model Context Protocol (MCP)**.
