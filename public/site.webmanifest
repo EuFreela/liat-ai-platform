@@ -1,0 +1,28 @@
+{
+  "name": "Liat MCP",
+  "short_name": "Liat",
+  "description": "Liat MCP — um experimento educacional com LangChain, RAG e Model Context Protocol",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#211913",
+  "theme_color": "#f4f2ed",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/favicon/genfavicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon/genfavicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
