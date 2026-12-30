@@ -289,6 +289,28 @@
   width: 20px;
   height: 20px;
 }
+.chat-page .chat-panel .btn-limpar-composer {
+  width: 43px;
+  height: 43px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff4eb;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.chat-page .chat-panel .btn-limpar-composer:hover {
+  background: #fff4eb20;
+}
+.chat-page .chat-panel .btn-limpar-composer:active {
+  transform: scale(0.94);
+}
+.chat-page .chat-panel .btn-limpar-composer svg {
+  width: 20px;
+  height: 20px;
+}
 
 .chat-page footer {
   height: 47px;
