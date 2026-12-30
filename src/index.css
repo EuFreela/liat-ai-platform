@@ -78,8 +78,9 @@
     transition: background 0.2s, border-color 0.2s;
   }
   .nav-cta:hover {
-    background: #fff;
-    border-color: #aaa2c9;
+    background: var(--tw-violet);
+    border-color: var(--tw-violet);
+    color: #fff;
   }
 
   .nav-actions {
