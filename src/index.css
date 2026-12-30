@@ -50,23 +50,9 @@
   }
 
   .brand {
-    display: flex;
-    align-items: center;
-    gap: 11px;
     font-weight: 720;
     letter-spacing: -0.04em;
     font-size: 20px;
-  }
-
-  .brand-mark {
-    width: 31px;
-    height: 31px;
-    border-radius: 10px;
-    background: var(--tw-ink);
-    display: grid;
-    place-items: center;
-    color: white;
-    font-size: 17px;
   }
 
   .nav-links {
@@ -94,6 +80,36 @@
   .nav-cta:hover {
     background: #fff;
     border-color: #aaa2c9;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nav-github {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--tw-line);
+    color: var(--tw-ink);
+    background: transparent;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+  }
+  .nav-github:hover {
+    background: var(--tw-violet);
+    border-color: var(--tw-violet);
+    color: #fff;
+    transform: scale(1.05);
+  }
+  .nav-github svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
   }
 
   .hero {
